@@ -67,6 +67,38 @@ def slugify(u):
     base=(p.netloc+re.sub(r"[^a-zA-Z0-9]+","-",p.path))[:60].strip("-") or "page"
     return base+"-"+str(int(time.time()))[-6:]
 
+def llm_gateway():
+    """Find the flyrouter-llm connector's gateway via sprite-env (inside the sprite only)."""
+    try:
+        out = subprocess.run(["/.sprite/bin/sprite-env", "connectors", "find", "flyrouter"],
+                             capture_output=True, text=True, timeout=8).stdout
+        j = json.loads(out)
+        return j["connector"]["gateway_base_url"]
+    except Exception:
+        return None
+
+
+def llm_tldr(title, text, max_chars=6000):
+    """Best-effort LLM summary via the Sprites gateway (OpenAI-compatible). Returns None on any failure."""
+    gw = llm_gateway()
+    if not gw or not text:
+        return None
+    body = text[:max_chars]
+    payload = {"model": os.environ.get("SPRITE_LLM_MODEL", "deepseek-v4.1-flash-1214-free"),
+               "messages": [
+                   {"role": "system", "content": "You compress articles for a UPSC aspirant. 4-6 tight bullet points, plain words, key facts and numbers kept. No preamble."},
+                   {"role": "user", "content": "Title: " + (title or "") + "\n\n" + body}],
+               "max_tokens": 300, "temperature": 0.2}
+    try:
+        r = requests.post(gw + "/chat/completions", json=payload, timeout=25)
+        r.raise_for_status()
+        choice = (r.json().get("choices") or [{}])[0].get("message", {}).get("content", "")
+        return choice.strip() or None
+    except Exception as e:
+        log("llm_tldr failed: %r" % e)
+        return None
+
+
 def github_gateway():
     try:
         out=subprocess.run(["/.sprite/bin/sprite-env","connectors","find","github","--json"],
