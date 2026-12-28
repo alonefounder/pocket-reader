@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-NOTES_DIR = Path("/app/notes"); NOTES_DIR.mkdir(parents=True, exist_ok=True)
+NOTES_DIR = Path(__file__).resolve().parent / "notes"; NOTES_DIR.mkdir(parents=True, exist_ok=True)
 UA = {"User-Agent": "Mozilla/5.0 (compatible; PocketReader/1.0; +https://fly.io/sprites)"}
 SKIP = {"script","style","nav","header","footer","noscript","svg","form","aside","iframe"}
 BLOCK = {"p","div","section","article","li","h1","h2","h3","h4","h5","h6","td","blockquote","pre"}
