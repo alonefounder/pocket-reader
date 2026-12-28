@@ -34,8 +34,8 @@ class Extractor(HTMLParser):
         self._buf=[]
 
 def fetch(url):
-    req=urllib.request.Request(url, headers=UA, timeout=25)
-    with urllib.request.urlopen(req) as r:
+    req=urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=25) as r:
         ctype=r.headers.get("Content-Type","")
         raw=r.read(2_500_000)
         final=r.geturl()
@@ -80,8 +80,8 @@ def github_gateway():
 def gh_put(gw, path, content):
     import base64
     body=json.dumps({"message":"Pocket Reader note","content":base64.b64encode(content.encode()).decode(),"branch":"main"}).encode()
-    req=urllib.request.Request(gw+path, data=body, headers={"Content-Type":"application/json","Accept":"application/vnd.github+json"}, method="PUT", timeout=25)
-    with urllib.request.urlopen(req) as r: return r.status, json.loads(r.read().decode()).get("content",{}).get("html_url","saved")
+    req=urllib.request.Request(gw+path, data=body, headers={"Content-Type":"application/json","Accept":"application/vnd.github+json"}, method="PUT")
+    with urllib.request.urlopen(req, timeout=25) as r: return r.status, json.loads(r.read().decode()).get("content",{}).get("html_url","saved")
 
 REPO="alonefounder/reader-notes"
 
